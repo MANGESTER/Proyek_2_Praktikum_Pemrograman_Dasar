@@ -29,12 +29,12 @@ class TransaksiService:
         kode_list = list(dict.fromkeys(k.strip().upper() for k in daftar_kode if k.strip()))
         if not kode_list:
             raise ValidasiError("Minimal satu alat harus dipilih.")
-        # Aturan 2
+        
         if len(mhs.transaksi_aktif) >= self.MAKS_TRANSAKSI_AKTIF:
             raise AturanBisnisError(
                 f"Mahasiswa {nim} sudah memiliki {self.MAKS_TRANSAKSI_AKTIF} transaksi aktif."
             )
-        # Aturan 1 - validasi SEMUA alat dulu sebelum ada perubahan data (atomic)
+        
         alat_list = [self._alat.ambil(k) for k in kode_list]
         tidak_tersedia = [f"{a.kode} ({a.nama}, {a.status})" for a in alat_list if not a.tersedia]
         if tidak_tersedia:
@@ -63,14 +63,14 @@ class TransaksiService:
         if not pengembalian:
             raise ValidasiError("Pilih minimal satu alat yang dikembalikan.")
         pengembalian = {k.strip().upper(): v for k, v in pengembalian.items()}
-        for kode, kondisi in pengembalian.items():  # validasi semua dulu
+        for kode, kondisi in pengembalian.items():  
             trx.validasi_pengembalian(kode, kondisi, tanggal)
 
         hasil = []
         for kode, kondisi in pengembalian.items():
             detail = trx.catat_pengembalian(kode, kondisi, tanggal)
             alat = self._alat.ambil(kode)
-            alat.kembalikan(kondisi)  # Aturan 5
+            alat.kembalikan(kondisi)  
             self._log.catat(
                 f"Alat {kode} ({alat.nama}) dikembalikan pada {id_trx} dalam kondisi {kondisi}"
                 + (" (TERLAMBAT)" if detail.terlambat else "")
@@ -80,7 +80,7 @@ class TransaksiService:
         if not trx.aktif:
             self._mhs.ambil(trx.nim).transaksi_aktif.remove(trx.id)
             for k in trx.items:
-                self._alat.ambil(k).transaksi_aktif.remove(trx.id)  # alat tidak lagi tercatat di transaksi aktif
+                self._alat.ambil(k).transaksi_aktif.remove(trx.id)  
             self._log.catat(f"Transaksi {trx.id} selesai")
         return hasil
 
@@ -124,5 +124,5 @@ class TransaksiService:
         return hasil
 
     def riwayat(self, nim):
-        self._mhs.ambil(nim)  # pastikan mahasiswa ada
+        self._mhs.ambil(nim)  
         return [self._data[i] for i in self._per_mahasiswa.get(nim, [])]
