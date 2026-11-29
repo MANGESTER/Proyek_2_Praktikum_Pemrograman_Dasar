@@ -13,6 +13,7 @@ from services.transaksi_service import TransaksiService
 
 HARI_INI = date(2026, 8, 10)
 
+
 class DasarTest(unittest.TestCase):
     def setUp(self):
         self.log = LogService()
@@ -20,7 +21,6 @@ class DasarTest(unittest.TestCase):
         self.alat = AlatService(self.log)
         self.trx = TransaksiService(self.mhs, self.alat, self.log)
         self.stat = StatistikService(self.trx)
-        # Skenario 1: data awal
         self.mhs.tambah("M001", "Dika", "081234567890")
         self.mhs.tambah("M002", "Abyan", "081234567891")
         for kode, nama, kat in [("A001", "Kamera Digital", "perangkat multimedia"),
@@ -29,11 +29,12 @@ class DasarTest(unittest.TestCase):
                                 ("A004", "Multimeter", "perangkat elektronik")]:
             self.alat.tambah(kode, nama, kat)
 
+
 class TestSkenarioWajib(DasarTest):
     def test_skenario1_tambah_data_dan_kategori_baru(self):
         self.assertEqual(len(self.mhs.semua()), 2)
         self.assertEqual(len(self.alat.semua()), 4)
-        self.assertIn("perangkat elektronik", self.alat.daftar_kategori())  # kategori baru tanpa ubah kode
+        self.assertIn("perangkat elektronik", self.alat.daftar_kategori())  
         with self.assertRaises(DataSudahAdaError):
             self.mhs.tambah("M001", "Duplikat", "081234567890")
 
@@ -50,7 +51,6 @@ class TestSkenarioWajib(DasarTest):
         self.trx.buat("M001", ["A001"], tanggal=HARI_INI)
         with self.assertRaises(AturanBisnisError):
             self.trx.buat("M002", ["A004", "A001"], tanggal=HARI_INI)
-        # atomic: A004 tidak ikut terpinjam
         self.assertTrue(self.alat.ambil("A004").tersedia)
         self.assertEqual(len(self.trx.semua()), 1)
 
@@ -62,7 +62,7 @@ class TestSkenarioWajib(DasarTest):
         self.assertTrue(self.alat.ambil("A001").tersedia)
         self.assertEqual({a.kode for a in self.alat.daftar_dipinjam()}, {"A002", "A003"})
         self.assertEqual(t.belum_kembali(), ["A002", "A003"])
-        self.assertTrue(self.mhs.ambil("M001").status_aktif)  # masih aktif
+        self.assertTrue(self.mhs.ambil("M001").status_aktif)  
         self.trx.kembalikan(t.id, {"A002": Kondisi_Baik, "A003": Kondisi_Baik}, HARI_INI + timedelta(days=3))
         self.assertEqual(t.status, status_selesai)
         self.assertFalse(self.mhs.ambil("M001").status_aktif)
@@ -79,10 +79,11 @@ class TestSkenarioWajib(DasarTest):
         self.trx.buat("M001", ["A001"], tanggal=HARI_INI)
         with self.assertRaises(AturanBisnisError):
             self.mhs.hapus("M001")
-        with self.assertRaises(AturanBisnisError):  # hapus alat yang sedang dipinjam
+        with self.assertRaises(AturanBisnisError):  
             self.alat.hapus("A001")
-        self.mhs.hapus("M002")  # tidak aktif -> boleh
+        self.mhs.hapus("M002")  
         self.assertEqual(len(self.mhs.semua()), 1)
+
 
 class TestAturanTambahan(DasarTest):
     def test_maks_dua_transaksi_aktif(self):
@@ -118,6 +119,7 @@ class TestAturanTambahan(DasarTest):
         self.assertEqual(len(self.trx.cari_by_mahasiswa("dik")), 1)
         self.assertEqual(self.trx.cari_by_mahasiswa("abyan"), [])
 
+
 class TestTantangan(DasarTest):
     def test_a_pencarian_fleksibel(self):
         self.assertEqual([a.kode for a in self.alat.cari("A003", "kode")], ["A003"])
@@ -140,7 +142,7 @@ class TestTantangan(DasarTest):
         self.alat.selesai_pemeliharaan("A001")
         self.assertTrue(self.alat.ambil("A001").tersedia)
         with self.assertRaises(AturanBisnisError):
-            self.alat.kirim_ke_pemeliharaan("A004")  # alat baik tidak bisa dipelihara
+            self.alat.kirim_ke_pemeliharaan("A004")  
 
     def test_d_log_aktivitas(self):
         self.trx.buat("M001", ["A001"], tanggal=HARI_INI)
@@ -148,14 +150,15 @@ class TestTantangan(DasarTest):
         self.assertIn("Mahasiswa M001 ditambahkan", pesan)
         self.assertIn("Transaksi T001 dibuat", pesan)
 
+
 class TestPerbaikanBug(DasarTest):
     def test_alat_sudah_kembali_tapi_transaksi_aktif_tidak_boleh_dihapus(self):
         t = self.trx.buat("M001", ["A001", "A002"], tanggal=HARI_INI)
         self.trx.kembalikan(t.id, {"A001": Kondisi_Baik}, HARI_INI)
-        with self.assertRaises(AturanBisnisError):  # A001 masih tercatat di transaksi aktif
+        with self.assertRaises(AturanBisnisError):  
             self.alat.hapus("A001")
         self.trx.kembalikan(t.id, {"A002": Kondisi_Baik}, HARI_INI)
-        self.alat.hapus("A001")  # transaksi selesai -> boleh
+        self.alat.hapus("A001")  
         self.assertEqual(len(self.alat.semua()), 3)
 
     def test_kategori_tidak_tersimpan_bila_tambah_alat_gagal(self):
@@ -169,18 +172,19 @@ class TestPerbaikanBug(DasarTest):
         self.trx.kembalikan(t1.id, {"A001": Kondisi_Baik}, HARI_INI)
         t2 = self.trx.buat("M002", ["A001"], tanggal=HARI_INI)
         self.trx.kembalikan(t2.id, {"A001": Kondisi_Baik}, HARI_INI)
-        with self.assertRaises(AturanBisnisError):  # masih tercatat di t1 (aktif)
+        with self.assertRaises(AturanBisnisError):  
             self.alat.hapus("A001")
         self.trx.kembalikan(t1.id, {"A002": Kondisi_Baik}, HARI_INI)
         self.alat.hapus("A001")
 
     def test_edit_gagal_tidak_mengubah_data(self):
-        with self.assertRaises(ValidasiError):  # nama valid, nomor HP salah
+        with self.assertRaises(ValidasiError):  
             self.mhs.edit("M001", "Nama Baru", "abc")
         self.assertEqual(self.mhs.ambil("M001").nama, "Dika")
-        with self.assertRaises(ValidasiError):  # nama valid, kategori hanya spasi
+        with self.assertRaises(ValidasiError):  
             self.alat.edit("A001", "Nama Alat Baru", "   ")
         self.assertEqual(self.alat.ambil("A001").nama, "Kamera Digital")
+
 
 if __name__ == "__main__":
     unittest.main()
