@@ -9,7 +9,6 @@ DATA_ALAT = [("A001", "Laptop", "perangkat komputasi"), ("A002", "Raspberry Pi",
 
 
 def muat_data_contoh(mhs, alat):
-    # periksa dulu: data contoh dimuat seluruhnya atau tidak sama sekali (tidak setengah jalan)
     nim_ada = {m.nim for m in mhs.semua()}
     kode_ada = {a.kode for a in alat.semua()}
     bentrok = [n for n, _, _ in DATA_MAHASISWA if n in nim_ada] + [k for k, _, _ in DATA_ALAT if k in kode_ada]
