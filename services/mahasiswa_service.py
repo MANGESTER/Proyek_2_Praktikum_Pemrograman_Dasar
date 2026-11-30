@@ -2,7 +2,6 @@ from models.exceptions import AturanBisnisError, DataSudahAdaError, DataTidakDit
 from models.mahasiswa import Mahasiswa
 from utils.validasi import wajib
 
-
 class MahasiswaService:
     """CRUD mahasiswa. Data disimpan di dict {nim: Mahasiswa} (akses O(1))."""
 

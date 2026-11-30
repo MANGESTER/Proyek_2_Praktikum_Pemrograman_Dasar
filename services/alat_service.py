@@ -11,7 +11,6 @@ class AlatService:
     Kategori disimpan di set sehingga kategori baru dapat ditambahkan saat
     program berjalan tanpa mengubah kode/struktur class.
     """
-
     def __init__(self, log):
         self._data = {}
         self._kategori = set(KATEGORI_AWAL)
